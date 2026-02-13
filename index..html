@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Ben AI с гавкающим Беном</title>
+<style>
+*{box-sizing:border-box;}
+body{margin:0;padding-top:20px;background:linear-gradient(135deg,#ff7e5f,#feb47b);font-family:Segoe UI, sans-serif;display:flex;justify-content:center;align-items:flex-start;}
+#chat{width:420px;height:460px;background:rgba(255,255,255,0.25);backdrop-filter:blur(10px);border-radius:25px;display:flex;flex-direction:column;overflow:hidden;border:1px solid rgba(255,255,255,0.4);}
+#title{text-align:center;padding:15px;font-size:18px;font-weight:bold;color:white;background:linear-gradient(135deg,#ff5e62,#ff9966);}
+#face{text-align:center;font-size:80px;padding:10px;}
+#messages{flex:1;padding:10px;overflow-y:auto;}
+.msg{padding:10px;margin:8px 0;border-radius:15px;font-size:15px;}
+.user{background:#ff5e62;color:white;margin-left:auto;}
+.bot{background:white;}
+#inputBox{display:flex;padding:10px;gap:8px;}
+input{flex:1;border:none;border-radius:20px;padding:10px;font-size:15px;}
+button{border:none;border-radius:20px;padding:10px 15px;background:linear-gradient(135deg,#ff5e62,#ff9966);color:white;font-weight:bold;cursor:pointer;}
+button:hover{transform:scale(1.05);}
+#loading{display:none;text-align:center;color:white;font-size:20px;margin-top:10px;}
+#gameContainer{display:none;position:relative;width:420px;height:200px;margin:10px;border-radius:15px;overflow:hidden;background:#444;}
+#dog{position:absolute;bottom:0;left:50px;font-size:40px;}
+.car{position:absolute;width:50px;height:30px;bottom:0;background-size:cover;}
+#score{display:none;color:white;text-align:center;font-size:18px;margin-top:5px;}
+</style>
+</head>
+<body>
+
+<div id="chat">
+  <div id="title">🐶 Спроси Бена и получи ответ!</div>
+  <div id="face">🐶😐</div>
+  <div id="messages"></div>
+  <div id="inputBox">
+    <input id="text" placeholder="Задай вопрос Бену...">
+    <button id="sendBtn">OK</button>
+    <button id="gameBtn">Играть</button>
+  </div>
+</div>
+
+<div id="loading">Загрузка…</div>
+<div id="gameContainer"><div id="dog">🐶</div></div>
+<div id="score">Счёт: 0</div>
+
+<!-- Звуки -->
+<audio id="barkSound" src="Dog-barking-short.mp3"></audio>
+<audio id="jumpSound" src="Dog-barking-short.mp3"></audio>
+<audio id="hitSound" src="Dog-barking-short.mp3"></audio>
+
+<script>
+document.addEventListener("DOMContentLoaded",()=>{
+const answers=["Да.","Нет.","Хахахаха!","Возможно.","Маловероятно.","Наверно.","Не знаю.","Скорее да.","Скорее нет."];
+const messages=document.getElementById("messages");
+const face=document.getElementById("face");
+const barkSound=document.getElementById("barkSound");
+const jumpSound=document.getElementById("jumpSound");
+const hitSound=document.getElementById("hitSound");
+const sendBtn=document.getElementById("sendBtn");
+const gameBtn=document.getElementById("gameBtn");
+const input=document.getElementById("text");
+
+function add(msg,type){
+  const d=document.createElement("div");
+  d.className="msg "+type; d.innerText=msg;
+  messages.appendChild(d);
+  messages.scrollTop=messages.scrollHeight;
+}
+
+// ===== Функция отправки с исчезающим "Бен думает..." =====
+function send(){
+  const t=input.value.trim(); if(!t)return;
+  add(t,"user"); input.value="";
+
+  // Создаём сообщение "Бен думает..."
+  const thinkingMsg = document.createElement("div");
+  thinkingMsg.className = "msg bot";
+  thinkingMsg.innerText = "Бен думает...";
+  messages.appendChild(thinkingMsg);
+  messages.scrollTop = messages.scrollHeight;
+  face.innerText="🐶🤔";
+
+  setTimeout(()=>{
+    // Удаляем сообщение "Бен думает..."
+    thinkingMsg.remove();
+
+    const r=answers[Math.floor(Math.random()*answers.length)];
+    add(r,"bot"); barkSound.currentTime=0; barkSound.play();
+
+    // Смена мордочки
+    if(r==="Да.") face.innerText="🐶😀";
+    else if(r==="Нет.") face.innerText="🐶🙅";
+    else if(r==="Хахахаха!") face.innerText="🐶😂";
+    else face.innerText="🐶🤷";
+
+    setTimeout(()=>{face.innerText="🐶😐";},1200);
+  },800);
+}
+
+// ===== Запуск мини-игры =====
+function startGame(){
+  document.getElementById("chat").style.display="none";
+  document.getElementById("gameContainer").style.display="block";
+  document.getElementById("score").style.display="block";
+  initGame();
+}
+
+// ===== Мини-игра =====
+function initGame(){
+  const dog=document.getElementById("dog"); 
+  let jump=false,grav=0,bottom=0,score=0;
+  document.addEventListener("keydown",e=>{
+    if(e.code==="Space"||e.code==="ArrowUp"){
+      if(!jump){jump=true;grav=15;jumpSound.currentTime=0;jumpSound.play();}
+    }
+  });
+  function makeCar(){
+    const car=document.createElement("div");
+    car.className="car"; car.style.right="0px";
+    car.style.backgroundImage="url('https://i.imgur.com/3b8zPQD.png')";
+    document.getElementById("gameContainer").appendChild(car);
+    let pos=0; const iv=setInterval(()=>{
+      pos+=4; car.style.right=pos+"px";
+      const d=dog.getBoundingClientRect(), c=car.getBoundingClientRect();
+      if(!(d.bottom<c.top||d.top>c.bottom||d.right<c.left||d.left>c.right)){
+        hitSound.currentTime=0; hitSound.play();
+        alert("GAME OVER! Счёт: "+score); window.location.reload();
+      }
+      if(pos>420){clearInterval(iv);car.remove();score++;document.getElementById("score").innerText="Счёт: "+score;}
+    },20);
+  }
+  setInterval(makeCar,1800);
+  function loop(){
+    if(jump){bottom+=grav; grav-=1; if(bottom<=0){bottom=0;jump=false;grav=0;}}
+    dog.style.bottom=bottom+"px"; requestAnimationFrame(loop);
+  }
+  loop();
+}
+
+sendBtn.onclick=send;
+gameBtn.onclick=startGame;
+input.addEventListener("keypress",e=>{if(e.key==="Enter")send();});
+});
+</script>
+</body>
+</html>
